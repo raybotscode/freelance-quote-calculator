@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Freelance Quote Calculator</title>
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #242424;
+    --border: #333;
+    --text: #e5e5e5;
+    --text-dim: #888;
+    --accent: #f97316;
+    --accent-glow: rgba(249, 115, 22, 0.15);
+    --green: #22c55e;
+    --red: #ef4444;
+    --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem;
+  }
+  .container {
+    width: 100%;
+    max-width: 720px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+  .header h1 {
+    font-size: 1.75rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.5rem;
+  }
+  .header h1 span { color: var(--accent); }
+  .header p {
+    color: var(--text-dim);
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.75rem;
+    margin-bottom: 1.25rem;
+  }
+  .card-title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    margin-bottom: 1.25rem;
+  }
+  .card-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  @media (max-width: 540px) {
+    .card-grid { grid-template-columns: 1fr; }
+  }
+
+  /* Form */
+  .field { margin-bottom: 1rem; }
+  .field:last-child { margin-bottom: 0; }
+  .field.full { grid-column: 1 / -1; }
+  label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-dim);
+    margin-bottom: 0.35rem;
+  }
+  input[type="text"],
+  input[type="number"],
+  select {
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 0.95rem;
+    font-family: var(--font);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23888' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    padding-right: 2rem;
+    cursor: pointer;
+  }
+  select option { background: var(--surface2); color: var(--text); }
+  .input-suffix {
+    position: relative;
+  }
+  .input-suffix input { padding-right: 2rem; }
+  .input-suffix .suffix {
+    position: absolute;
+    right: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    pointer-events: none;
+  }
+
+  /* Additional costs */
+  .cost-row {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    margin-bottom: 0.6rem;
+  }
+  .cost-row input[type="text"] { flex: 1; }
+  .cost-row input[type="number"] { width: 100px; flex-shrink: 0; }
+  .cost-row .remove-btn {
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    font-size: 1.2rem;
+    cursor: pointer;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, color 0.2s;
+    flex-shrink: 0;
+  }
+  .cost-row .remove-btn:hover {
+    background: rgba(239, 68, 68, 0.15);
+    color: var(--red);
+  }
+  .add-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.8rem;
+    background: transparent;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    color: var(--text-dim);
+    font-size: 0.8rem;
+    font-family: var(--font);
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .add-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Results */
+  .results { display: none; }
+  .results.visible { display: block; }
+  .result-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .result-row:last-child { border-bottom: none; }
+  .result-row .label { color: var(--text-dim); font-size: 0.9rem; }
+  .result-row .value { font-weight: 600; font-size: 1.05rem; }
+  .result-row.total {
+    border-bottom: none;
+    padding-top: 1rem;
+    margin-top: 0.5rem;
+    border-top: 2px solid var(--accent);
+  }
+  .result-row.total .label { color: var(--text); font-weight: 600; }
+  .result-row.total .value { color: var(--accent); font-size: 1.35rem; }
+  .result-row.vat .value { color: var(--green); }
+  .result-row.timeline .value { color: var(--accent); }
+
+  /* Actions */
+  .actions {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    flex-wrap: wrap;
+  }
+  .btn {
+    padding: 0.6rem 1.25rem;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    font-family: var(--font);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover { background: #e8630a; }
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { background: var(--border); }
+  .btn-success {
+    background: var(--green);
+    color: #fff;
+  }
+  .btn-success:hover { background: #16a34a; }
+
+  /* Toggle switch */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0;
+  }
+  .toggle-row .label { color: var(--text-dim); font-size: 0.85rem; }
+  .toggle {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+    flex-shrink: 0;
+  }
+  .toggle.active { background: var(--accent); border-color: var(--accent); }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    background: #fff;
+    border-radius: 50%;
+    top: 2px;
+    left: 2px;
+    transition: transform 0.2s;
+  }
+  .toggle.active::after { transform: translateX(20px); }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    margin-top: 2.5rem;
+    color: var(--text-dim);
+    font-size: 0.75rem;
+  }
+  .footer a { color: var(--accent); text-decoration: none; }
+
+  /* Print */
+  @media print {
+    body { background: #fff; color: #000; padding: 0.5in; }
+    .card { background: #fff; border-color: #ccc; box-shadow: none; }
+    input, select { border-color: #ccc; background: #fff; color: #000; }
+    .btn { display: none; }
+    .actions { display: none; }
+    .header h1 span { color: #e8630a; }
+    .result-row.total .value { color: #e8630a; }
+    .result-row.vat .value { color: #16a34a; }
+    .result-row.timeline .value { color: #e8630a; }
+    .toggle { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1><span>Freelance</span> Quote Calculator</h1>
+    <p>Estimate project costs, set your rates, and generate professional quotes for your clients.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Project Details</div>
+    <div class="card-grid">
+      <div class="field full">
+        <label for="projectName">Project Name</label>
+        <input type="text" id="projectName" placeholder="e.g. Motion Graphics Explainer" value="New Project">
+      </div>
+      <div class="field">
+        <label for="hourlyRate">Hourly Rate (€)</label>
+        <div class="input-suffix">
+          <input type="number" id="hourlyRate" value="85" min="0" step="5">
+          <span class="suffix">€</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="hours">Estimated Hours</label>
+        <input type="number" id="hours" value="40" min="1" step="1">
+      </div>
+      <div class="field">
+        <label for="complexity">Complexity</label>
+        <select id="complexity">
+          <option value="1.0">Simple (×1.0)</option>
+          <option value="1.3" selected>Moderate (×1.3)</option>
+          <option value="1.6">Complex (×1.6)</option>
+          <option value="2.0">Very Complex (×2.0)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="timeline">Timeline</label>
+        <select id="timeline">
+          <option value="2">1–2 weeks</option>
+          <option value="4" selected>3–4 weeks</option>
+          <option value="6">5–6 weeks</option>
+          <option value="8">7–8 weeks</option>
+          <option value="12">9–12 weeks</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Additional Costs</div>
+    <div id="costsList"></div>
+    <button class="add-btn" onclick="addCost()">+ Add cost item</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Settings</div>
+    <div class="toggle-row">
+      <span class="label">Include VAT (23% Irish VAT)</span>
+      <div class="toggle active" id="vatToggle" onclick="toggleVat()"></div>
+    </div>
+  </div>
+
+  <div class="card results" id="results">
+    <div class="card-title">Quote Summary</div>
+    <div id="resultsContent">
+      <div class="result-row">
+        <span class="label">Base Cost (rate × hours)</span>
+        <span class="value" id="baseCost">—</span>
+      </div>
+      <div class="result-row">
+        <span class="label">Complexity Multiplier</span>
+        <span class="value" id="complexityLabel">×1.3</span>
+      </div>
+      <div class="result-row">
+        <span class="label">Adjusted Labour Cost</span>
+        <span class="value" id="adjustedCost">—</span>
+      </div>
+      <div class="result-row">
+        <span class="label">Additional Costs</span>
+        <span class="value" id="extraCosts">—</span>
+      </div>
+      <div class="result-row vat" id="vatRow">
+        <span class="label">VAT (23%)</span>
+        <span class="value" id="vatAmount">—</span>
+      </div>
+      <div class="result-row timeline">
+        <span class="label">Estimated Timeline</span>
+        <span class="value" id="timelineLabel">—</span>
+      </div>
+      <div class="result-row total">
+        <span class="label">Total</span>
+        <span class="value" id="totalAmount">—</span>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" onclick="printQuote()">🖨️ Print / PDF</button>
+      <button class="btn btn-secondary" onclick="copySummary()">📋 Copy Summary</button>
+    </div>
+  </div>
+
+  <div class="footer">
+    Made with <a href="#">Raybot</a> for Build Your Creative Business
+  </div>
+</div>
+
+<script>
+  let costId = 0;
+
+  function addCost(name = '', amount = '') {
+    costId++;
+    const div = document.createElement('div');
+    div.className = 'cost-row';
+    div.id = `cost-${costId}`;
+    div.innerHTML = `
+      <input type="text" placeholder="Item name" value="${name}" oninput="calculate()">
+      <input type="number" placeholder="Amount" value="${amount}" min="0" step="10" oninput="calculate()">
+      <button class="remove-btn" onclick="removeCost('cost-${costId}')">✕</button>
+    `;
+    document.getElementById('costsList').appendChild(div);
+    calculate();
+  }
+
+  function removeCost(id) {
+    const el = document.getElementById(id);
+    if (el) { el.remove(); calculate(); }
+  }
+
+  let vatEnabled = true;
+
+  function toggleVat() {
+    vatEnabled = !vatEnabled;
+    document.getElementById('vatToggle').classList.toggle('active');
+    calculate();
+  }
+
+  function getTimelineLabel(weeks) {
+    const map = { 2: '1–2 weeks', 4: '3–4 weeks', 6: '5–6 weeks', 8: '7–8 weeks', 12: '9–12 weeks' };
+    return map[weeks] || `${weeks} weeks`;
+  }
+
+  function calculate() {
+    const rate = parseFloat(document.getElementById('hourlyRate').value) || 0;
+    const hours = parseFloat(document.getElementById('hours').value) || 0;
+    const complexity = parseFloat(document.getElementById('complexity').value) || 1.0;
+    const timelineWeeks = parseInt(document.getElementById('timeline').value) || 4;
+
+    const baseCost = rate * hours;
+    const adjustedCost = baseCost * complexity;
+
+    // Sum additional costs
+    let extraTotal = 0;
+    document.querySelectorAll('#costsList .cost-row').forEach(row => {
+      const input = row.querySelector('input[type="number"]');
+      if (input) extraTotal += parseFloat(input.value) || 0;
+    });
+
+    const subtotal = adjustedCost + extraTotal;
+    const vat = vatEnabled ? subtotal * 0.23 : 0;
+    const total = subtotal + vat;
+
+    // Update DOM
+    document.getElementById('baseCost').textContent = `€${baseCost.toFixed(0)}`;
+    document.getElementById('complexityLabel').textContent = `×${complexity.toFixed(1)}`;
+    document.getElementById('adjustedCost').textContent = `€${adjustedCost.toFixed(0)}`;
+    document.getElementById('extraCosts').textContent = `€${extraTotal.toFixed(0)}`;
+    document.getElementById('vatAmount').textContent = vatEnabled ? `€${vat.toFixed(0)}` : '—';
+    document.getElementById('vatRow').style.display = vatEnabled ? 'flex' : 'none';
+    document.getElementById('timelineLabel').textContent = getTimelineLabel(timelineWeeks);
+    document.getElementById('totalAmount').textContent = `€${total.toFixed(0)}${vatEnabled ? '' : ' ex VAT'}`;
+
+    // Show results
+    document.getElementById('results').classList.add('visible');
+  }
+
+  function printQuote() {
+    const name = document.getElementById('projectName').value || 'Project Quote';
+    document.title = `Quote - ${name}`;
+    window.print();
+  }
+
+  function copySummary() {
+    const rate = document.getElementById('hourlyRate').value;
+    const hours = document.getElementById('hours').value;
+    const total = document.getElementById('totalAmount').textContent;
+    const timeline = document.getElementById('timelineLabel').textContent;
+    const name = document.getElementById('projectName').value || 'Project';
+
+    const text = `📋 Quote: ${name}
+━━━━━━━━━━━━━━━━━━
+Rate: €${rate}/hr × ${hours}h
+Total: ${total}
+Timeline: ${timeline}
+━━━━━━━━━━━━━━━━━━
+Generated via Freelance Quote Calculator`;
+
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.querySelector('.btn-secondary');
+      const orig = btn.textContent;
+      btn.textContent = '✅ Copied!';
+      setTimeout(() => btn.textContent = orig, 2000);
+    });
+  }
+
+  // Init with a default cost row
+  addCost('Stock footage / assets', '0');
+  addCost('Music licensing', '0');
+
+  // Recalculate on any input change
+  document.querySelectorAll('input, select').forEach(el => {
+    el.addEventListener('input', calculate);
+    el.addEventListener('change', calculate);
+  });
+
+  calculate();
+</script>
+</body>
+</html>
